@@ -95,3 +95,9 @@ toolchain/  Rattleのコンパイラをソースからビルドするイメー�
 ## テスト
 
 各クレートの`#[test]`は、アプリのイメージをビルドするときに`bazel test`で実行します。テストが失敗するとイメージはできません。
+
+## ライセンス
+
+[MIT](LICENSE)
+
+コンパイラの[Rattle](https://github.com/anthropics/rattle)はこのリポジトリに含まれておらず、Apache License 2.0で配布されています。
