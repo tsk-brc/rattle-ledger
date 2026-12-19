@@ -1,0 +1,30 @@
+services:
+  # Rattleのコンパイラ。初回のビルドは数時間〜半日以上かかるが、以後はキャッシュが効く。
+  # コンテナとしては起動しないよう、プロファイルで外している。
+  toolchain:
+    build:
+      context: toolchain
+      target: toolchain
+    image: rattle-toolchain:latest
+    platform: linux/amd64
+    profiles: ["toolchain"]
+
+  app:
+    build:
+      context: .
+      # ビルドキャッシュではなく、できあがったイメージを使う。キャッシュが消されても、コンパイラを作り直さずに済む。
+      # そのため、初回は先にdocker compose build toolchainが要る。
+      additional_contexts:
+        toolchain: docker-image://rattle-toolchain:latest
+    image: rattle-ledger:latest
+    # Rattleはx86-64のLinux専用。Apple SiliconではRosettaで動く。
+    platform: linux/amd64
+    # 認証が無いので、同じネットワークの他の端末からは開けないようにする。
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ledger-data:/data
+    restart: unless-stopped
+
+volumes:
+  ledger-data:

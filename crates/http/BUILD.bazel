@@ -1,0 +1,13 @@
+load("//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "http",
+    visibility = ["//rattle_ledger:__subpackages__"],
+    deps = ["//library/std"],
+)
+
+rattle_test(
+    name = "http_test",
+    size = "small",
+    crate = ":http",
+)

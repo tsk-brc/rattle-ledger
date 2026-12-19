@@ -1,0 +1,13 @@
+load("//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "json",
+    visibility = ["//rattle_ledger:__subpackages__"],
+    deps = ["//library/std"],
+)
+
+rattle_test(
+    name = "json_test",
+    size = "small",
+    crate = ":json",
+)

@@ -1,0 +1,13 @@
+load("//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "server",
+    o3 = True,
+    deps = [
+        "//rattle_ledger/crates/http",
+        "//rattle_ledger/crates/json",
+        "//rattle_ledger/crates/ledger",
+        "//rattle_ledger/crates/store",
+        "//library/std",
+    ],
+)
