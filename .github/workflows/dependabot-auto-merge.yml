@@ -1,0 +1,41 @@
+name: Dependabot auto-merge
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    runs-on: ubuntu-latest
+    # フォークでは動かさないための条件。リポジトリ名を変えたら、ここも書き換える
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'tsk-brc/rattle-ledger'
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v3
+        with:
+          github-token: ${{ github.token }}
+
+      # アプリのイメージのbusyboxはヘルスチェックのwgetに使っているが、CIはヘルスチェックまでは確かめないので、
+      # Dockerのイメージの更新は手でマージする
+      - name: Enable auto-merge for minor and patch updates
+        if: >-
+          steps.metadata.outputs.package-ecosystem != 'docker'
+          && (steps.metadata.outputs.update-type == 'version-update:semver-minor'
+          || steps.metadata.outputs.update-type == 'version-update:semver-patch')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          # 必須のチェックが無いと、gh pr merge --autoはCIの結果を待たずにすぐマージする
+          required=$(gh api "repos/${REPO}/rules/branches/${BASE}" \
+            --jq '[.[] | select(.type == "required_status_checks")] | length')
+          if [ "$required" -eq 0 ]; then
+            echo "::error::${BASE}のルールセットに必須のチェックが無いため、自動マージを有効にしません"
+            exit 1
+          fi
+          gh pr merge --auto --squash "$PR_URL"
