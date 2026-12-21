@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm audit --audit-level=high
+      - run: bin/format --check
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # 証明の検査とbazel testは、アプリのイメージのビルドの中で走る。どちらかが失敗するとビルドも失敗する
+      - run: docker compose build app
+      - name: Start the app
+        run: |
+          docker compose up -d app
+          for i in $(seq 30); do curl -fsS http://127.0.0.1:8080/api/health && exit 0; sleep 2; done
+          docker compose logs app
+          exit 1

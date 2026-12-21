@@ -103,9 +103,18 @@ toolchain/  Rattleのコンパイラをソースからビルドするイメー�
 | `DATA_DIR` | `/data`    | イベントログを置くフォルダ   |
 | `WEB_DIR`  | `/app/web` | 画面のファイルがあるフォルダ |
 
-## テスト
+## テストと静的解析
 
-各クレートの`#[test]`は、アプリのイメージをビルドするときに`bazel test`で実行します。テストが失敗するとイメージはできません。
+- 各クレートの`#[test]`は、アプリのイメージをビルドするときに`bazel test`で実行します。テストか証明の検査が失敗すると、イメージはできません。
+- Rattleのコードは、Rattle付属のフォーマッターで整形します。`bin/format`で整形し、`bin/format --check`で整形済みかを確かめます。
+- 画面(`web/`)はESLintで検査し、Prettierで整形します。Node.jsのバージョンは`.node-version`に合わせてください。
+
+PRとmainへのpushでは、GitHub Actionsで同じ検査が走ります。手元でまとめて流すときは、次のようにします。
+
+```sh
+npm ci
+bin/ci
+```
 
 ## ライセンス
 
