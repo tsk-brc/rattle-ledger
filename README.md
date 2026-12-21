@@ -116,6 +116,23 @@ npm ci
 bin/ci
 ```
 
+## 依存の更新(Dependabot)
+
+Dependabotが週1回、次の依存に新しい版が出ていないかを確かめ、PRを作ります。
+
+- 画面の検査に使うnpmのパッケージ(ESLint、Prettierなど)
+- GitHub Actionsのアクション
+- アプリのイメージのベース(`Dockerfile`のbusybox)
+
+minorとpatchの更新はエコシステムごとに1つのPRにまとまり、npmとGitHub Actionsの分は、`lint`と`test`が通ると自動でマージされます。majorの更新は、手で確かめてからマージします。
+
+- npmのパッケージは、乗っ取られて公開された版を取り込まないよう、公開から7日たった版だけをPRにします。
+- Prettierはpatchの更新でも整形が変わることがあるので、別のPRになります。`format:check`が落ちたら、整形し直してからマージしてください。
+- busyboxの更新は自動でマージしません。busyboxはコンテナのヘルスチェックの`wget`に使っていますが、CIはサーバーが起動するところまでしか確かめないためです。PRのブランチで`docker compose up --build -d`を実行し、`docker compose ps`で`healthy`になることと画面が動くことを確かめてからマージしてください。
+- Rattleのコンパイラのイメージ(`toolchain/Dockerfile`のubuntu)は対象にしていません。「Rattleを更新するとき」の手順で、手で上げます。
+
+Dependabot security updatesも有効にしてあり、脆弱性のある依存には、週1回の確認を待たずにPRが来ます。
+
 ## ライセンス
 
 [MIT](LICENSE)
