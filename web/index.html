@@ -1,160 +1,214 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rattle家計簿</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">¥</span>
-      <div>
-        <h1>Rattle家計簿</h1>
-        <p class="tagline">複式簿記で、借方と貸方がいつも一致する家計簿</p>
-      </div>
-    </div>
-    <nav class="tabs" role="tablist">
-      <button role="tab" data-view="home" aria-selected="true">ホーム</button>
-      <button role="tab" data-view="input">入力</button>
-      <button role="tab" data-view="journal">仕訳帳</button>
-      <button role="tab" data-view="trial">残高試算表</button>
-      <button role="tab" data-view="accounts">科目</button>
-    </nav>
-  </header>
-
-  <main>
-    <div id="notice" class="notice" role="status" hidden></div>
-
-    <section id="view-home" class="view">
-      <div class="toolbar">
-        <h2>月のまとめ</h2>
-        <select id="home-month" aria-label="表示する月"></select>
-      </div>
-      <div class="cards">
-        <div class="card"><span class="label">収入</span><span id="home-income" class="value income">-</span></div>
-        <div class="card"><span class="label">支出</span><span id="home-expense" class="value expense">-</span></div>
-        <div class="card"><span class="label">収支</span><span id="home-net" class="value">-</span></div>
-        <div class="card"><span class="label">純資産(全期間)</span><span id="home-worth" class="value">-</span></div>
-      </div>
-      <div class="grid2">
-        <div class="panel">
-          <h3>支出の内訳</h3>
-          <div id="home-expenses" class="bars"></div>
-        </div>
-        <div class="panel">
-          <h3>資産と負債の残高</h3>
-          <table class="table compact"><tbody id="home-accounts"></tbody></table>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rattle家計簿</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">¥</span>
+        <div>
+          <h1>Rattle家計簿</h1>
+          <p class="tagline">複式簿記で、借方と貸方がいつも一致する家計簿</p>
         </div>
       </div>
-    </section>
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-view="home" aria-selected="true">ホーム</button>
+        <button role="tab" data-view="input">入力</button>
+        <button role="tab" data-view="journal">仕訳帳</button>
+        <button role="tab" data-view="trial">残高試算表</button>
+        <button role="tab" data-view="accounts">科目</button>
+      </nav>
+    </header>
 
-    <section id="view-input" class="view" hidden>
-      <div class="toolbar">
-        <h2>入力</h2>
-        <div class="segmented" role="radiogroup" aria-label="入力の種類">
-          <button data-mode="expense" aria-pressed="true">支出</button>
-          <button data-mode="income">収入</button>
-          <button data-mode="transfer">振替</button>
-          <button data-mode="compound">複合仕訳</button>
-        </div>
-      </div>
+    <main>
+      <div id="notice" class="notice" role="status" hidden></div>
 
-      <form id="simple-form" class="panel form">
-        <div class="row">
-          <label>日付<input type="date" name="date" required></label>
-          <label>金額(円)<input type="number" name="amount" min="1" step="1" inputmode="numeric" required></label>
+      <section id="view-home" class="view">
+        <div class="toolbar">
+          <h2>月のまとめ</h2>
+          <select id="home-month" aria-label="表示する月"></select>
         </div>
-        <div class="row">
-          <label><span id="simple-debit-label">費用の科目</span><select name="debit" required></select></label>
-          <label><span id="simple-credit-label">支払元</span><select name="credit" required></select></label>
+        <div class="cards">
+          <div class="card">
+            <span class="label">収入</span><span id="home-income" class="value income">-</span>
+          </div>
+          <div class="card">
+            <span class="label">支出</span><span id="home-expense" class="value expense">-</span>
+          </div>
+          <div class="card"><span class="label">収支</span><span id="home-net" class="value">-</span></div>
+          <div class="card">
+            <span class="label">純資産(全期間)</span><span id="home-worth" class="value">-</span>
+          </div>
         </div>
-        <label>摘要<input type="text" name="memo" maxlength="200" placeholder="例: スーパーで食料品"></label>
-        <p id="simple-preview" class="preview"></p>
-        <button type="submit" class="primary">記録する</button>
-      </form>
+        <div class="grid2">
+          <div class="panel">
+            <h3>支出の内訳</h3>
+            <div id="home-expenses" class="bars"></div>
+          </div>
+          <div class="panel">
+            <h3>資産と負債の残高</h3>
+            <table class="table compact">
+              <tbody id="home-accounts"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-      <form id="compound-form" class="panel form" hidden>
-        <div class="row">
-          <label>日付<input type="date" name="date" required></label>
-          <label class="grow">摘要<input type="text" name="memo" maxlength="200" placeholder="例: 給与(天引きあり)"></label>
+      <section id="view-input" class="view" hidden>
+        <div class="toolbar">
+          <h2>入力</h2>
+          <div class="segmented" role="radiogroup" aria-label="入力の種類">
+            <button data-mode="expense" aria-pressed="true">支出</button>
+            <button data-mode="income">収入</button>
+            <button data-mode="transfer">振替</button>
+            <button data-mode="compound">複合仕訳</button>
+          </div>
         </div>
-        <table class="table lines">
-          <thead><tr><th>科目</th><th class="num">借方</th><th class="num">貸方</th><th></th></tr></thead>
-          <tbody id="compound-lines"></tbody>
-          <tfoot>
-            <tr>
-              <td><button type="button" id="add-line" class="ghost">＋ 行を足す</button></td>
-              <td class="num" id="compound-debit">0</td>
-              <td class="num" id="compound-credit">0</td>
-              <td></td>
-            </tr>
-          </tfoot>
-        </table>
-        <p id="compound-status" class="preview"></p>
-        <button type="submit" class="primary">記録する</button>
-      </form>
-    </section>
 
-    <section id="view-journal" class="view" hidden>
-      <div class="toolbar">
-        <h2>仕訳帳</h2>
-        <div class="filters">
-          <select id="journal-month" aria-label="月で絞り込む"></select>
-          <select id="journal-account" aria-label="科目で絞り込む"></select>
-        </div>
-      </div>
-      <div class="panel">
-        <table class="table">
-          <thead><tr><th>日付</th><th>摘要</th><th>借方</th><th>貸方</th><th class="num">金額</th><th></th></tr></thead>
-          <tbody id="journal-rows"></tbody>
-        </table>
-        <p id="journal-empty" class="empty" hidden>仕訳はまだありません。</p>
-      </div>
-    </section>
-
-    <section id="view-trial" class="view" hidden>
-      <div class="toolbar">
-        <h2>残高試算表</h2>
-        <span id="trial-status" class="badge"></span>
-      </div>
-      <div class="panel">
-        <table class="table">
-          <thead><tr><th>種類</th><th>科目</th><th class="num">借方合計</th><th class="num">貸方合計</th><th class="num">残高</th></tr></thead>
-          <tbody id="trial-rows"></tbody>
-          <tfoot><tr><th colspan="2">合計</th><th class="num" id="trial-debit"></th><th class="num" id="trial-credit"></th><th></th></tr></tfoot>
-        </table>
-      </div>
-    </section>
-
-    <section id="view-accounts" class="view" hidden>
-      <div class="toolbar"><h2>勘定科目</h2></div>
-      <div class="grid2">
-        <div class="panel">
-          <div id="account-groups"></div>
-        </div>
-        <form id="account-form" class="panel form">
-          <h3>科目を追加</h3>
-          <label>名前<input type="text" name="name" maxlength="40" required placeholder="例: 交際費"></label>
-          <label>種類
-            <select name="kind" required>
-              <option value="asset">資産(現金・預金など)</option>
-              <option value="liability">負債(カード・ローンなど)</option>
-              <option value="equity">純資産(開始残高など)</option>
-              <option value="income">収益(給与など)</option>
-              <option value="expense" selected>費用(食費など)</option>
-            </select>
-          </label>
-          <button type="submit" class="primary">追加する</button>
-          <p class="hint">科目は削除できません。帳簿は追記だけで、過去の記録を書き換えないためです。</p>
+        <form id="simple-form" class="panel form">
+          <div class="row">
+            <label>日付<input type="date" name="date" required /></label>
+            <label
+              >金額(円)<input type="number" name="amount" min="1" step="1" inputmode="numeric" required
+            /></label>
+          </div>
+          <div class="row">
+            <label
+              ><span id="simple-debit-label">費用の科目</span
+              ><select name="debit" required></select
+            ></label>
+            <label
+              ><span id="simple-credit-label">支払元</span
+              ><select name="credit" required></select
+            ></label>
+          </div>
+          <label
+            >摘要<input type="text" name="memo" maxlength="200" placeholder="例: スーパーで食料品"
+          /></label>
+          <p id="simple-preview" class="preview"></p>
+          <button type="submit" class="primary">記録する</button>
         </form>
-      </div>
-    </section>
-  </main>
 
-  <footer class="footer">サーバーはRattleで書かれ、メモリ安全性がコンパイル時に証明されています。</footer>
-</body>
+        <form id="compound-form" class="panel form" hidden>
+          <div class="row">
+            <label>日付<input type="date" name="date" required /></label>
+            <label class="grow"
+              >摘要<input type="text" name="memo" maxlength="200" placeholder="例: 給与(天引きあり)"
+            /></label>
+          </div>
+          <table class="table lines">
+            <thead>
+              <tr>
+                <th>科目</th>
+                <th class="num">借方</th>
+                <th class="num">貸方</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="compound-lines"></tbody>
+            <tfoot>
+              <tr>
+                <td><button type="button" id="add-line" class="ghost">＋ 行を足す</button></td>
+                <td class="num" id="compound-debit">0</td>
+                <td class="num" id="compound-credit">0</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+          <p id="compound-status" class="preview"></p>
+          <button type="submit" class="primary">記録する</button>
+        </form>
+      </section>
+
+      <section id="view-journal" class="view" hidden>
+        <div class="toolbar">
+          <h2>仕訳帳</h2>
+          <div class="filters">
+            <select id="journal-month" aria-label="月で絞り込む"></select>
+            <select id="journal-account" aria-label="科目で絞り込む"></select>
+          </div>
+        </div>
+        <div class="panel">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>日付</th>
+                <th>摘要</th>
+                <th>借方</th>
+                <th>貸方</th>
+                <th class="num">金額</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="journal-rows"></tbody>
+          </table>
+          <p id="journal-empty" class="empty" hidden>仕訳はまだありません。</p>
+        </div>
+      </section>
+
+      <section id="view-trial" class="view" hidden>
+        <div class="toolbar">
+          <h2>残高試算表</h2>
+          <span id="trial-status" class="badge"></span>
+        </div>
+        <div class="panel">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>種類</th>
+                <th>科目</th>
+                <th class="num">借方合計</th>
+                <th class="num">貸方合計</th>
+                <th class="num">残高</th>
+              </tr>
+            </thead>
+            <tbody id="trial-rows"></tbody>
+            <tfoot>
+              <tr>
+                <th colspan="2">合計</th>
+                <th class="num" id="trial-debit"></th>
+                <th class="num" id="trial-credit"></th>
+                <th></th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-accounts" class="view" hidden>
+        <div class="toolbar"><h2>勘定科目</h2></div>
+        <div class="grid2">
+          <div class="panel">
+            <div id="account-groups"></div>
+          </div>
+          <form id="account-form" class="panel form">
+            <h3>科目を追加</h3>
+            <label
+              >名前<input type="text" name="name" maxlength="40" required placeholder="例: 交際費"
+            /></label>
+            <label
+              >種類
+              <select name="kind" required>
+                <option value="asset">資産(現金・預金など)</option>
+                <option value="liability">負債(カード・ローンなど)</option>
+                <option value="equity">純資産(開始残高など)</option>
+                <option value="income">収益(給与など)</option>
+                <option value="expense" selected>費用(食費など)</option>
+              </select>
+            </label>
+            <button type="submit" class="primary">追加する</button>
+            <p class="hint">科目は削除できません。帳簿は追記だけで、過去の記録を書き換えないためです。</p>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">サーバーはRattleで書かれ、メモリ安全性がコンパイル時に証明されています。</footer>
+  </body>
 </html>
