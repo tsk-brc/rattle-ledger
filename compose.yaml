@@ -1,21 +1,22 @@
 services:
-  # Rattleのコンパイラ。初回のビルドは数時間〜半日以上かかるが、以後はキャッシュが効く。
-  # コンテナとしては起動しないよう、プロファイルで外している。
+  # Rattleのコンパイラ。ふだんはGHCRに公開したイメージを取得して使い、ビルドするのはRattleを更新するときだけ。
+  # ビルドには数時間〜半日以上かかる。コンテナとしては起動しないよう、プロファイルで外している。
   toolchain:
     build:
       context: toolchain
       target: toolchain
-    image: rattle-toolchain:latest
+    # タグはRattleのコミットで、appのadditional_contextsとそろえる。
+    # Dockerfileを変えたときは、Rattleのコミットが同じでも別のタグにする。同じタグを上書きすると、取得済みの環境と中身が食い違う。
+    image: ghcr.io/tsk-brc/rattle-toolchain:3237c1496bb7566637d2bacf51c67d8c984d4e56
     platform: linux/amd64
     profiles: ["toolchain"]
 
   app:
     build:
       context: .
-      # ビルドキャッシュではなく、できあがったイメージを使う。キャッシュが消されても、コンパイラを作り直さずに済む。
-      # そのため、初回は先にdocker compose build toolchainが要る。
+      # ビルドキャッシュではなく、できあがったイメージを使う。手元に無ければGHCRから取得するので、コンパイラを作らずに済む。
       additional_contexts:
-        toolchain: docker-image://rattle-toolchain:latest
+        toolchain: docker-image://ghcr.io/tsk-brc/rattle-toolchain:3237c1496bb7566637d2bacf51c67d8c984d4e56
     image: rattle-ledger:latest
     # Rattleはx86-64のLinux専用。Apple SiliconではRosettaで動く。
     platform: linux/amd64

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 #
-# FROM toolchainは、Composeが渡すビルドコンテキスト(rattle-toolchainのイメージ)を指す。
-# docker buildで直接ビルドするときは、`--build-context toolchain=docker-image://rattle-toolchain:latest`が要る。
+# FROM toolchainは、Composeが渡すビルドコンテキスト(Rattleのコンパイラのイメージ)を指す。
+# docker buildで直接ビルドするときは、同じイメージを`--build-context`でtoolchainとして渡さないと失敗する。
 
 FROM toolchain AS build
 # Rattleのワークスペースの中に置いてビルドする。外のBazelモジュールからだと、
