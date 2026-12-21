@@ -190,7 +190,10 @@ impl fmt::Display for ParseError {
 const MAX_DEPTH: usize = 64;
 
 pub fn parse(text: &str) -> Result<Value, ParseError> {
-    let mut parser = Parser { bytes: text.as_bytes(), at: 0 };
+    let mut parser = Parser {
+        bytes: text.as_bytes(),
+        at: 0,
+    };
     parser.skip_space();
     let value = parser.value(0)?;
     parser.skip_space();
@@ -207,7 +210,10 @@ struct Parser<'a> {
 
 impl<'a> Parser<'a> {
     fn error(&self, message: &'static str) -> ParseError {
-        ParseError { offset: self.at, message }
+        ParseError {
+            offset: self.at,
+            message,
+        }
     }
 
     fn peek(&self) -> Option<u8> {

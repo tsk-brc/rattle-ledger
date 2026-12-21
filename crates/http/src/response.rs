@@ -16,12 +16,18 @@ impl Response {
     }
 
     pub fn json(status: u16, body: String) -> Response {
-        Response::new(status, "application/json; charset=utf-8", body.into_bytes())
-            .with_header("Cache-Control", "no-store")
+        Response::new(status, "application/json; charset=utf-8", body.into_bytes()).with_header(
+            "Cache-Control",
+            "no-store",
+        )
     }
 
     pub fn text(status: u16, body: &str) -> Response {
-        Response::new(status, "text/plain; charset=utf-8", body.as_bytes().to_vec())
+        Response::new(
+            status,
+            "text/plain; charset=utf-8",
+            body.as_bytes().to_vec(),
+        )
     }
 
     pub fn with_header(mut self, name: &str, value: &str) -> Response {

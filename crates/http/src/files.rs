@@ -1,5 +1,4 @@
 use std::path::Path;
-
 use crate::Response;
 
 pub fn serve_file(root: &Path, url_path: &str) -> Option<Response> {
@@ -28,7 +27,10 @@ pub fn serve_file(root: &Path, url_path: &str) -> Option<Response> {
     let body = std::fs::read(&path).ok()?;
     let response = Response::new(200, content_type(&relative), body);
     if relative.ends_with(".html") {
-        Some(response.with_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:"))
+        Some(response.with_header(
+            "Content-Security-Policy",
+            "default-src 'self'; img-src 'self' data:",
+        ))
     } else {
         Some(response)
     }
