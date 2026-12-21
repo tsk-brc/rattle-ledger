@@ -2,7 +2,6 @@ mod api;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-
 use http::{Config, Params, Request, Response, Router};
 use ledger::{Book, Kind};
 use store::{Event, Store};
@@ -47,8 +46,13 @@ const STARTER_ACCOUNTS: [(&str, Kind); 16] = [
 
 fn seed(app: &mut App) -> Result<(), String> {
     for (name, kind) in STARTER_ACCOUNTS {
-        let account = app.book.draft_account(name, kind).map_err(|e| e.to_string())?;
-        app.store.append(&Event::AccountOpened(account.clone())).map_err(|e| e.to_string())?;
+        let account = app
+            .book
+            .draft_account(name, kind)
+            .map_err(|e| e.to_string())?;
+        app.store
+            .append(&Event::AccountOpened(account.clone()))
+            .map_err(|e| e.to_string())?;
         app.book.add_account(account);
     }
     Ok(())
@@ -79,7 +83,10 @@ fn run() -> Result<(), String> {
     api::routes(&mut router);
     router.fallback(static_files);
 
-    let state = State { app: Mutex::new(app), web: PathBuf::from(web) };
+    let state = State {
+        app: Mutex::new(app),
+        web: PathBuf::from(web),
+    };
     // コンテナの外からのポート転送を受けるため、全インターフェースで待ち受ける。
     http::serve(Config::new(&format!("0.0.0.0:{port}")), router, state).map_err(|e| e.to_string())
 }

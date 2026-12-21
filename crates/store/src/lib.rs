@@ -1,7 +1,6 @@
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-
 use json::{object, Value};
 use ledger::{Account, Book, Date, Entry, Kind, Line};
 
@@ -32,7 +31,10 @@ impl Store {
         };
         if complete < text.len() {
             println!("warning: {}の末尾の書きかけの行を捨てる", path.display());
-            let file = OpenOptions::new().write(true).open(&path).map_err(|e| e.to_string())?;
+            let file = OpenOptions::new()
+                .write(true)
+                .open(&path)
+                .map_err(|e| e.to_string())?;
             file.set_len(complete as u64).map_err(|e| e.to_string())?;
         }
 
@@ -74,7 +76,9 @@ pub fn replay(events: Vec<Event>) -> Result<Book, String> {
     for event in events {
         match event {
             Event::AccountOpened(account) => {
-                let drafted = book.draft_account(&account.name, account.kind).map_err(|e| e.to_string())?;
+                let drafted = book
+                    .draft_account(&account.name, account.kind)
+                    .map_err(|e| e.to_string())?;
                 if drafted.id != account.id {
                     return Err(format!("科目のidが連番でない: {}", account.id));
                 }
@@ -143,7 +147,11 @@ pub fn decode(text: &str) -> Result<Event, String> {
         "entry_posted" => {
             let date = field_str(&value, "date")?;
             let mut lines = Vec::new();
-            for item in value.get("lines").and_then(Value::as_array).ok_or_else(|| "linesが無い".to_string())? {
+            for item in value
+                .get("lines")
+                .and_then(Value::as_array)
+                .ok_or_else(|| "linesが無い".to_string())?
+            {
                 lines.push(Line {
                     account: field_u32(item, "account")?,
                     debit: field_u64(item, "debit")?,
@@ -168,7 +176,10 @@ pub fn decode(text: &str) -> Result<Event, String> {
 }
 
 fn field_str<'a>(value: &'a Value, name: &str) -> Result<&'a str, String> {
-    value.get(name).and_then(Value::as_str).ok_or_else(|| format!("{name}が文字列でない"))
+    value
+        .get(name)
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("{name}が文字列でない"))
 }
 
 fn field_u64(value: &Value, name: &str) -> Result<u64, String> {

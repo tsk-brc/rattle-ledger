@@ -1,5 +1,4 @@
 use std::fmt;
-
 use crate::Date;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -13,7 +12,13 @@ pub enum Kind {
 
 impl Kind {
     pub fn all() -> [Kind; 5] {
-        [Kind::Asset, Kind::Liability, Kind::Equity, Kind::Income, Kind::Expense]
+        [
+            Kind::Asset,
+            Kind::Liability,
+            Kind::Equity,
+            Kind::Income,
+            Kind::Expense,
+        ]
     }
 
     /// 保存形式とAPIで使う名前。変えると保存済みのイベントログが読めなくなる。
@@ -136,7 +141,11 @@ pub struct Balance {
 impl Balance {
     /// 科目が増える側を正とした残高。
     pub fn amount(&self, kind: Kind) -> i64 {
-        let (plus, minus) = if kind.debit_normal() { (self.debit, self.credit) } else { (self.credit, self.debit) };
+        let (plus, minus) = if kind.debit_normal() {
+            (self.debit, self.credit)
+        } else {
+            (self.credit, self.debit)
+        };
         let cap = i64::MAX as u64;
         if plus >= minus {
             (plus - minus).min(cap) as i64
@@ -153,7 +162,10 @@ pub struct Book {
 
 impl Book {
     pub fn new() -> Book {
-        Book { accounts: Vec::new(), entries: Vec::new() }
+        Book {
+            accounts: Vec::new(),
+            entries: Vec::new(),
+        }
     }
 
     pub fn accounts(&self) -> &Vec<Account> {
@@ -196,7 +208,11 @@ impl Book {
                 return Err(LedgerError::DuplicateName(name.to_string()));
             }
         }
-        Ok(Account { id: self.accounts.len() as u32 + 1, name: name.to_string(), kind })
+        Ok(Account {
+            id: self.accounts.len() as u32 + 1,
+            name: name.to_string(),
+            kind,
+        })
     }
 
     /// `draft_account`が返したものだけを渡す。
@@ -204,7 +220,12 @@ impl Book {
         self.accounts.push(account);
     }
 
-    pub fn draft_entry(&self, date: Date, memo: &str, lines: Vec<Line>) -> Result<Entry, LedgerError> {
+    pub fn draft_entry(
+        &self,
+        date: Date,
+        memo: &str,
+        lines: Vec<Line>,
+    ) -> Result<Entry, LedgerError> {
         self.draft(date, memo, lines, None)
     }
 
@@ -221,7 +242,11 @@ impl Book {
         }
         let mut lines = Vec::new();
         for line in &original.lines {
-            lines.push(Line { account: line.account, debit: line.credit, credit: line.debit });
+            lines.push(Line {
+                account: line.account,
+                debit: line.credit,
+                credit: line.debit,
+            });
         }
         let memo = format!("取消: #{} {}", id, original.memo);
         let memo: String = memo.chars().take(MAX_MEMO_CHARS).collect();
@@ -237,7 +262,13 @@ impl Book {
         None
     }
 
-    fn draft(&self, date: Date, memo: &str, lines: Vec<Line>, reverses: Option<u32>) -> Result<Entry, LedgerError> {
+    fn draft(
+        &self,
+        date: Date,
+        memo: &str,
+        lines: Vec<Line>,
+        reverses: Option<u32>,
+    ) -> Result<Entry, LedgerError> {
         let memo = memo.trim();
         if memo.chars().count() > MAX_MEMO_CHARS {
             return Err(LedgerError::MemoTooLong);
@@ -270,7 +301,13 @@ impl Book {
         if debit != credit {
             return Err(LedgerError::Unbalanced { debit, credit });
         }
-        Ok(Entry { id: self.entries.len() as u32 + 1, date, memo: memo.to_string(), lines, reverses })
+        Ok(Entry {
+            id: self.entries.len() as u32 + 1,
+            date,
+            memo: memo.to_string(),
+            lines,
+            reverses,
+        })
     }
 
     /// `draft_entry`か`draft_reversal`が返したものだけを渡す。
@@ -281,7 +318,11 @@ impl Book {
     pub fn balances(&self, month: Option<&str>) -> Vec<Balance> {
         let mut balances = Vec::new();
         for account in &self.accounts {
-            balances.push(Balance { account: account.id, debit: 0, credit: 0 });
+            balances.push(Balance {
+                account: account.id,
+                debit: 0,
+                credit: 0,
+            });
         }
         for entry in &self.entries {
             if let Some(month) = month {
@@ -328,7 +369,11 @@ mod tests {
 
     fn book() -> Book {
         let mut book = Book::new();
-        for (name, kind) in [("現金", Kind::Asset), ("食費", Kind::Expense), ("給与", Kind::Income)] {
+        for (name, kind) in [
+            ("現金", Kind::Asset),
+            ("食費", Kind::Expense),
+            ("給与", Kind::Income),
+        ] {
             let account = book.draft_account(name, kind).unwrap();
             book.add_account(account);
         }
@@ -361,7 +406,8 @@ mod tests {
     #[test]
     fn refuses_bad_entries() {
         let book = book();
-        let unbalanced = vec![Line { account: 1, debit: 10, credit: 0 }, Line { account: 2, debit: 0, credit: 9 }];
+        let unbalanced =
+            vec![Line { account: 1, debit: 10, credit: 0 }, Line { account: 2, debit: 0, credit: 9 }];
         assert_eq!(book.draft_entry(date(), "", unbalanced), Err(LedgerError::Unbalanced { debit: 10, credit: 9 }));
         assert_eq!(book.draft_entry(date(), "", pair(1, 9, 10)), Err(LedgerError::UnknownAccount(9)));
         assert_eq!(book.draft_entry(date(), "", pair(1, 2, 0)), Err(LedgerError::NoAmount(1)));

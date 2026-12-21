@@ -2,7 +2,6 @@ use http::{param, Params, Request, Response, Router};
 use json::{object, Value};
 use ledger::{Account, Book, Date, Entry, Kind, Line, MAX_AMOUNT, MAX_LINES};
 use store::Event;
-
 use crate::State;
 
 pub fn routes(router: &mut Router<State>) {
@@ -68,7 +67,11 @@ fn parse_lines(body: &Value) -> Result<Vec<Line>, Response> {
             Some(id) if id > 0 && id <= u32::MAX as i64 => id as u32,
             _ => return Err(error(422, &format!("{row}行目の科目を選んでください"))),
         };
-        lines.push(Line { account, debit: amount(item.get("debit"), row)?, credit: amount(item.get("credit"), row)? });
+        lines.push(Line {
+            account,
+            debit: amount(item.get("debit"), row)?,
+            credit: amount(item.get("credit"), row)?,
+        });
     }
     Ok(lines)
 }
@@ -156,7 +159,11 @@ fn create_account(state: &State, request: &Request, _: &Params) -> Response {
         Err(response) => return response,
     };
     let name = body.get("name").and_then(Value::as_str).unwrap_or("");
-    let kind = match body.get("kind").and_then(Value::as_str).and_then(Kind::parse) {
+    let kind = match body
+        .get("kind")
+        .and_then(Value::as_str)
+        .and_then(Kind::parse)
+    {
         Some(kind) => kind,
         None => return error(422, "種類を選んでください"),
     };
@@ -280,9 +287,16 @@ fn summary(state: &State, request: &Request, _: &Params) -> Response {
     let mut expenses = Vec::new();
     let mut assets = Vec::new();
     let mut net_worth: i64 = 0;
-    for (account, (this_month, all_time)) in app.book.accounts().iter().zip(monthly.iter().zip(overall.iter())) {
+    for (account, (this_month, all_time)) in app
+        .book
+        .accounts()
+        .iter()
+        .zip(monthly.iter().zip(overall.iter()))
+    {
         let amount = this_month.amount(account.kind);
-        let row = object(vec![("id", account.id.into()), ("name", account.name.as_str().into()), ("amount", amount.into())]);
+        let row = object(
+            vec![("id", account.id.into()), ("name", account.name.as_str().into()), ("amount", amount.into())],
+        );
         match account.kind {
             Kind::Income if amount != 0 => {
                 income = income.saturating_add(amount);
@@ -332,7 +346,12 @@ fn trial_balance(state: &State, _: &Request, _: &Params) -> Response {
     let mut rows = Vec::new();
     let mut debit: u64 = 0;
     let mut credit: u64 = 0;
-    for (account, balance) in app.book.accounts().iter().zip(app.book.balances(None).iter()) {
+    for (account, balance) in app
+        .book
+        .accounts()
+        .iter()
+        .zip(app.book.balances(None).iter())
+    {
         debit = debit.saturating_add(balance.debit);
         credit = credit.saturating_add(balance.credit);
         rows.push(object(vec![

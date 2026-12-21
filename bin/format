@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+case "${1:-}" in
+  "") check=false ;;
+  --check) check=true ;;
+  *)
+    echo "usage: bin/format [--check]" >&2
+    exit 2
+    ;;
+esac
+
+# アプリのビルドと同じコンパイラで整形しないと、Rattleを更新したときに整形の結果がずれる。
+image=$(docker compose --profile toolchain config --images | grep '/rattle-toolchain:')
+
+target=crates
+if $check; then
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  cp -R crates "$tmp/"
+  target=$tmp/crates
+fi
+
+# bazel runはプログラムを別のフォルダで動かすので、ファイルは絶対パスで渡す。
+docker run --rm --platform linux/amd64 --network none --entrypoint /bin/bash \
+  -v "$(cd "$target" && pwd):/work" "$image" \
+  -c 'bazel run //tools/format/cli:rattle_format -- $(find /work -name "*.rs" | sort)'
+
+if $check; then
+  if ! diff -ru crates "$target"; then
+    echo "Rattleのコードが整形されていません。bin/formatで整形してください。" >&2
+    exit 1
+  fi
+fi

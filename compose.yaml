@@ -9,7 +9,7 @@ services:
     # Dockerfileを変えたときは、Rattleのコミットが同じでも別のタグにする。同じタグを上書きすると、取得済みの環境と中身が食い違う。
     image: ghcr.io/tsk-brc/rattle-toolchain:3237c1496bb7566637d2bacf51c67d8c984d4e56
     platform: linux/amd64
-    profiles: ["toolchain"]
+    profiles: ['toolchain']
 
   app:
     build:
@@ -22,7 +22,7 @@ services:
     platform: linux/amd64
     # 認証が無いので、同じネットワークの他の端末からは開けないようにする。
     ports:
-      - "127.0.0.1:8080:8080"
+      - '127.0.0.1:8080:8080'
     volumes:
       - ledger-data:/data
     restart: unless-stopped

@@ -9,13 +9,22 @@ const KINDS = [
   ['expense', '費用'],
 ];
 const MODES = {
-  expense: { debit: ['expense'], credit: ['asset', 'liability'], debitLabel: '費用の科目', creditLabel: '支払元' },
+  expense: {
+    debit: ['expense'],
+    credit: ['asset', 'liability'],
+    debitLabel: '費用の科目',
+    creditLabel: '支払元',
+  },
   income: { debit: ['asset'], credit: ['income'], debitLabel: '入金先', creditLabel: '収入の科目' },
-  transfer: { debit: ['asset', 'liability'], credit: ['asset', 'liability'], debitLabel: '移動先(増える側)', creditLabel: '移動元(減る側)' },
+  transfer: {
+    debit: ['asset', 'liability'],
+    credit: ['asset', 'liability'],
+    debitLabel: '移動先(増える側)',
+    creditLabel: '移動元(減る側)',
+  },
 };
 
 const state = { accounts: [], view: 'home', mode: 'expense' };
-
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -44,8 +53,12 @@ async function api(path, options = {}) {
   }
   const response = await fetch(path, init);
   const text = await response.text();
-  let data = null;
-  try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+  let data;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
+  }
   if (!response.ok) throw new Error((data && data.error) || text || `HTTP ${response.status}`);
   return data;
 }
@@ -57,7 +70,12 @@ function notify(message, isError = false) {
   box.classList.toggle('error', isError);
   box.hidden = false;
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { box.hidden = true; }, isError ? 6000 : 3000);
+  noticeTimer = setTimeout(
+    () => {
+      box.hidden = true;
+    },
+    isError ? 6000 : 3000,
+  );
 }
 
 function today() {
@@ -77,7 +95,11 @@ function fillAccountSelect(select, accounts, placeholder) {
     ...KINDS.map(([kind, label]) => {
       const group = accounts.filter((account) => account.kind === kind);
       if (group.length === 0) return null;
-      return h('optgroup', { label }, group.map((account) => h('option', { value: String(account.id) }, account.name)));
+      return h(
+        'optgroup',
+        { label },
+        group.map((account) => h('option', { value: String(account.id) }, account.name)),
+      );
     }),
   );
   if ([...select.options].some((option) => option.value === previous)) select.value = previous;
@@ -96,7 +118,6 @@ function fillMonthSelect(select, months, allLabel) {
 async function loadAccounts() {
   state.accounts = await api('/api/accounts');
 }
-
 
 async function renderHome() {
   const select = $('#home-month');
@@ -120,20 +141,27 @@ async function renderHome() {
       : expenses.map((row) => {
           const fill = h('div', { class: 'bar-fill' });
           fill.style.width = `${Math.max(2, (row.amount / largest) * 100)}%`;
-          return h('div', { class: 'bar-row' },
+          return h(
+            'div',
+            { class: 'bar-row' },
             h('span', {}, row.name),
             h('div', { class: 'bar-track' }, fill),
-            h('span', { class: 'num' }, yen.format(row.amount)));
+            h('span', { class: 'num' }, yen.format(row.amount)),
+          );
         })),
   );
 
   $('#home-accounts').replaceChildren(
-    ...summary.accounts.map((account) => h('tr', {},
-      h('td', {}, account.name, h('span', { class: 'tag' }, account.kind_label)),
-      h('td', { class: 'num' }, yen.format(account.balance)))),
+    ...summary.accounts.map((account) =>
+      h(
+        'tr',
+        {},
+        h('td', {}, account.name, h('span', { class: 'tag' }, account.kind_label)),
+        h('td', { class: 'num' }, yen.format(account.balance)),
+      ),
+    ),
   );
 }
-
 
 function setMode(mode) {
   state.mode = mode;
@@ -215,22 +243,54 @@ async function submitSimple(event) {
 function addLine() {
   const select = h('select', { class: 'line-account', onchange: updateCompound });
   fillAccountSelect(select, state.accounts, '科目');
-  const debit = h('input', { type: 'number', min: '0', step: '1', inputMode: 'numeric', class: 'line-debit', oninput: updateCompound });
-  const credit = h('input', { type: 'number', min: '0', step: '1', inputMode: 'numeric', class: 'line-credit', oninput: updateCompound });
-  const row = h('tr', {},
+  const debit = h('input', {
+    type: 'number',
+    min: '0',
+    step: '1',
+    inputMode: 'numeric',
+    class: 'line-debit',
+    oninput: updateCompound,
+  });
+  const credit = h('input', {
+    type: 'number',
+    min: '0',
+    step: '1',
+    inputMode: 'numeric',
+    class: 'line-credit',
+    oninput: updateCompound,
+  });
+  const row = h(
+    'tr',
+    {},
     h('td', {}, select),
     h('td', {}, debit),
     h('td', {}, credit),
-    h('td', {}, h('button', {
-      type: 'button', class: 'icon', title: 'この行を消す', 'aria-label': 'この行を消す',
-      onclick: () => { row.remove(); updateCompound(); },
-    }, '×')));
+    h(
+      'td',
+      {},
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'icon',
+          title: 'この行を消す',
+          'aria-label': 'この行を消す',
+          onclick: () => {
+            row.remove();
+            updateCompound();
+          },
+        },
+        '×',
+      ),
+    ),
+  );
   $('#compound-lines').append(row);
   updateCompound();
 }
 
 function refreshLineSelects() {
-  for (const select of document.querySelectorAll('.line-account')) fillAccountSelect(select, state.accounts, '科目');
+  for (const select of document.querySelectorAll('.line-account'))
+    fillAccountSelect(select, state.accounts, '科目');
 }
 
 function compoundLines() {
@@ -280,7 +340,6 @@ async function submitCompound(event) {
   }
 }
 
-
 async function renderJournal() {
   const months = (await api('/api/summary')).months;
   fillMonthSelect($('#journal-month'), months, 'すべての月');
@@ -291,28 +350,37 @@ async function renderJournal() {
   if ($('#journal-account').value) query.set('account', $('#journal-account').value);
   const entries = await api('/api/entries?' + query);
 
-  const side = (entry, key) => entry.lines
-    .filter((line) => line[key] > 0)
-    .map((line) => h('span', { class: 'sub' }, `${line.account_name} ${yen.format(line[key])}`));
+  const side = (entry, key) =>
+    entry.lines
+      .filter((line) => line[key] > 0)
+      .map((line) => h('span', { class: 'sub' }, `${line.account_name} ${yen.format(line[key])}`));
 
-  $('#journal-rows').replaceChildren(...entries.map((entry) => {
-    const reversed = entry.reversed_by !== null;
-    let action = null;
-    if (!reversed && entry.reverses === null) {
-      action = h('button', { type: 'button', class: 'danger' }, '取消');
-      action.addEventListener('click', () => reverseEntry(entry, action));
-    }
-    return h('tr', { class: reversed ? 'reversed' : '' },
-      h('td', {}, entry.date),
-      h('td', {},
-        h('span', { class: 'memo' }, entry.memo || '(摘要なし)'),
-        reversed ? h('span', { class: 'tag' }, `#${entry.reversed_by}で取消済`) : null,
-        entry.reverses !== null ? h('span', { class: 'tag' }, '逆仕訳') : null),
-      h('td', {}, side(entry, 'debit')),
-      h('td', {}, side(entry, 'credit')),
-      h('td', { class: 'num' }, yen.format(entry.total)),
-      h('td', {}, action));
-  }));
+  $('#journal-rows').replaceChildren(
+    ...entries.map((entry) => {
+      const reversed = entry.reversed_by !== null;
+      let action = null;
+      if (!reversed && entry.reverses === null) {
+        action = h('button', { type: 'button', class: 'danger' }, '取消');
+        action.addEventListener('click', () => reverseEntry(entry, action));
+      }
+      return h(
+        'tr',
+        { class: reversed ? 'reversed' : '' },
+        h('td', {}, entry.date),
+        h(
+          'td',
+          {},
+          h('span', { class: 'memo' }, entry.memo || '(摘要なし)'),
+          reversed ? h('span', { class: 'tag' }, `#${entry.reversed_by}で取消済`) : null,
+          entry.reverses !== null ? h('span', { class: 'tag' }, '逆仕訳') : null,
+        ),
+        h('td', {}, side(entry, 'debit')),
+        h('td', {}, side(entry, 'credit')),
+        h('td', { class: 'num' }, yen.format(entry.total)),
+        h('td', {}, action),
+      );
+    }),
+  );
   $('#journal-empty').hidden = entries.length > 0;
 }
 
@@ -336,17 +404,23 @@ async function reverseEntry(entry, button) {
   }
 }
 
-
 async function renderTrial() {
   const trial = await api('/api/trial-balance');
-  $('#trial-rows').replaceChildren(...trial.rows
-    .filter((row) => row.debit > 0 || row.credit > 0)
-    .map((row) => h('tr', {},
-      h('td', {}, row.kind_label),
-      h('td', {}, row.name),
-      h('td', { class: 'num' }, yen.format(row.debit)),
-      h('td', { class: 'num' }, yen.format(row.credit)),
-      h('td', { class: 'num' }, yen.format(row.balance)))));
+  $('#trial-rows').replaceChildren(
+    ...trial.rows
+      .filter((row) => row.debit > 0 || row.credit > 0)
+      .map((row) =>
+        h(
+          'tr',
+          {},
+          h('td', {}, row.kind_label),
+          h('td', {}, row.name),
+          h('td', { class: 'num' }, yen.format(row.debit)),
+          h('td', { class: 'num' }, yen.format(row.credit)),
+          h('td', { class: 'num' }, yen.format(row.balance)),
+        ),
+      ),
+  );
   $('#trial-debit').textContent = yen.format(trial.debit);
   $('#trial-credit').textContent = yen.format(trial.credit);
   const status = $('#trial-status');
@@ -354,18 +428,30 @@ async function renderTrial() {
   status.className = 'badge' + (trial.balanced ? '' : ' bad');
 }
 
-
 async function renderAccounts() {
   await loadAccounts();
-  $('#account-groups').replaceChildren(...KINDS.map(([kind, label]) => {
-    const group = accountsOf([kind]);
-    if (group.length === 0) return null;
-    return h('div', {},
-      h('p', { class: 'group-title' }, label),
-      h('table', { class: 'table compact' }, h('tbody', {}, group.map((account) => h('tr', {},
-        h('td', {}, account.name),
-        h('td', { class: 'num' }, yen.format(account.balance)))))));
-  }));
+  $('#account-groups').replaceChildren(
+    ...KINDS.map(([kind, label]) => {
+      const group = accountsOf([kind]);
+      if (group.length === 0) return null;
+      return h(
+        'div',
+        {},
+        h('p', { class: 'group-title' }, label),
+        h(
+          'table',
+          { class: 'table compact' },
+          h(
+            'tbody',
+            {},
+            group.map((account) =>
+              h('tr', {}, h('td', {}, account.name), h('td', { class: 'num' }, yen.format(account.balance))),
+            ),
+          ),
+        ),
+      );
+    }),
+  );
 }
 
 async function submitAccount(event) {
@@ -380,7 +466,6 @@ async function submitAccount(event) {
     notify(error.message, true);
   }
 }
-
 
 const RENDER = {
   home: renderHome,

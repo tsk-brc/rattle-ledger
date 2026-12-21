@@ -4,7 +4,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
-
 use crate::{read_request, RequestError, Response, Router};
 
 pub struct Config {
@@ -17,7 +16,11 @@ pub struct Config {
 
 impl Config {
     pub fn new(address: &str) -> Config {
-        Config { address: address.to_string(), max_connections: 64, timeout: Duration::from_secs(10) }
+        Config {
+            address: address.to_string(),
+            max_connections: 64,
+            timeout: Duration::from_secs(10),
+        }
     }
 }
 
@@ -28,10 +31,19 @@ struct Shared<S> {
     config: Config,
 }
 
-pub fn serve<S: Send + Sync + 'static>(config: Config, router: Router<S>, state: S) -> io::Result<()> {
+pub fn serve<S: Send + Sync + 'static>(
+    config: Config,
+    router: Router<S>,
+    state: S,
+) -> io::Result<()> {
     let listener = TcpListener::bind(config.address.as_str())?;
     println!("listening on http://{}", config.address);
-    let shared = Arc::new(Shared { router, state, active: AtomicUsize::new(0), config });
+    let shared = Arc::new(Shared {
+        router,
+        state,
+        active: AtomicUsize::new(0),
+        config,
+    });
 
     for stream in listener.incoming() {
         let mut stream = match stream {

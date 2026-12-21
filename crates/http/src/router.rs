@@ -29,7 +29,10 @@ enum Found<S> {
 
 impl<S> Router<S> {
     pub fn new() -> Router<S> {
-        Router { routes: Vec::new(), fallback: None }
+        Router {
+            routes: Vec::new(),
+            fallback: None,
+        }
     }
 
     pub fn add(&mut self, method: &'static str, pattern: &str, handler: Handler<S>) {
@@ -43,7 +46,11 @@ impl<S> Router<S> {
                 None => segments.push(Segment::Fixed(part.to_string())),
             }
         }
-        self.routes.push(Route { method, segments, handler });
+        self.routes.push(Route {
+            method,
+            segments,
+            handler,
+        });
     }
 
     pub fn get(&mut self, pattern: &str, handler: Handler<S>) {

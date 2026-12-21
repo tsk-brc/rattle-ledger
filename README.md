@@ -81,31 +81,40 @@ toolchain/  Rattleのコンパイラをソースからビルドするイメー�
 
 ## API
 
-| メソッド | パス | 内容 |
-|---|---|---|
-| GET | `/api/health` | 死活確認 |
-| GET | `/api/accounts` | 科目の一覧(残高つき) |
-| POST | `/api/accounts` | 科目の追加 `{"name","kind"}` |
-| GET | `/api/entries?month=YYYY-MM&account=ID` | 仕訳の一覧(日付の新しい順) |
-| POST | `/api/entries` | 仕訳の追加 `{"date","memo","lines":[{"account","debit","credit"}]}` |
-| POST | `/api/entries/:id/reverse` | 逆仕訳で取り消す `{"date"}` |
-| GET | `/api/summary?month=YYYY-MM` | 月の収入・支出・内訳と、資産・負債の残高 |
-| GET | `/api/trial-balance` | 残高試算表 |
+| メソッド | パス                                    | 内容                                                                |
+| -------- | --------------------------------------- | ------------------------------------------------------------------- |
+| GET      | `/api/health`                           | 死活確認                                                            |
+| GET      | `/api/accounts`                         | 科目の一覧(残高つき)                                                |
+| POST     | `/api/accounts`                         | 科目の追加 `{"name","kind"}`                                        |
+| GET      | `/api/entries?month=YYYY-MM&account=ID` | 仕訳の一覧(日付の新しい順)                                          |
+| POST     | `/api/entries`                          | 仕訳の追加 `{"date","memo","lines":[{"account","debit","credit"}]}` |
+| POST     | `/api/entries/:id/reverse`              | 逆仕訳で取り消す `{"date"}`                                         |
+| GET      | `/api/summary?month=YYYY-MM`            | 月の収入・支出・内訳と、資産・負債の残高                            |
+| GET      | `/api/trial-balance`                    | 残高試算表                                                          |
 
 `kind`は`asset`(資産)・`liability`(負債)・`equity`(純資産)・`income`(収益)・`expense`(費用)のどれかです。
 金額は円単位の整数で、1行あたり1兆円までです。エラーは`{"error":"..."}`で返します。
 
 ## 設定
 
-| 環境変数 | 既定値 | 内容 |
-|---|---|---|
-| `PORT` | `8080` | 待ち受けるポート |
-| `DATA_DIR` | `/data` | イベントログを置くフォルダ |
-| `WEB_DIR` | `/app/web` | 画面のファイルがあるフォルダ |
+| 環境変数   | 既定値     | 内容                         |
+| ---------- | ---------- | ---------------------------- |
+| `PORT`     | `8080`     | 待ち受けるポート             |
+| `DATA_DIR` | `/data`    | イベントログを置くフォルダ   |
+| `WEB_DIR`  | `/app/web` | 画面のファイルがあるフォルダ |
 
-## テスト
+## テストと静的解析
 
-各クレートの`#[test]`は、アプリのイメージをビルドするときに`bazel test`で実行します。テストが失敗するとイメージはできません。
+- 各クレートの`#[test]`は、アプリのイメージをビルドするときに`bazel test`で実行します。テストか証明の検査が失敗すると、イメージはできません。
+- Rattleのコードは、Rattle付属のフォーマッターで整形します。`bin/format`で整形し、`bin/format --check`で整形済みかを確かめます。
+- 画面(`web/`)はESLintで検査し、Prettierで整形します。Node.jsのバージョンは`.node-version`に合わせてください。
+
+PRとmainへのpushでは、GitHub Actionsで同じ検査が走ります。手元でまとめて流すときは、次のようにします。
+
+```sh
+npm ci
+bin/ci
+```
 
 ## ライセンス
 

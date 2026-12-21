@@ -80,7 +80,11 @@ pub fn read_request<R: Read>(stream: &mut R) -> Result<Request, RequestError> {
     let method = parts.next().unwrap_or("");
     let target = parts.next().unwrap_or("");
     let version = parts.next().unwrap_or("");
-    if method.is_empty() || !target.starts_with('/') || !version.starts_with("HTTP/1.") || parts.next().is_some() {
+    if method.is_empty()
+        || !target.starts_with('/')
+        || !version.starts_with("HTTP/1.")
+        || parts.next().is_some()
+    {
         return Err(RequestError::Malformed("リクエスト行が正しくない"));
     }
 
@@ -214,7 +218,8 @@ mod tests {
 
     #[test]
     fn reads_a_post() {
-        let text = b"POST /api/x%20y?a=1&b=%E3%81%82+c HTTP/1.1\r\nHost: h\r\nContent-Length: 4\r\n\r\nbody";
+        let text =
+            b"POST /api/x%20y?a=1&b=%E3%81%82+c HTTP/1.1\r\nHost: h\r\nContent-Length: 4\r\n\r\nbody";
         let request = read_request(&mut &text[..]).unwrap();
         assert_eq!(request.method, "POST");
         assert_eq!(request.path, "/api/x y");
