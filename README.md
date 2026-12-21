@@ -12,26 +12,37 @@ Anthropicのプログラミング言語[Rattle](https://github.com/anthropics/ra
 
 ## 起動
 
-Dockerだけで動きます。初回だけ、先にRattleのコンパイラ(ツールチェーン)をビルドします。
+Dockerだけで動きます。
 
 ```sh
-docker compose build toolchain   # 初回だけ。数時間かかる
 docker compose up --build -d
 ```
 
 ブラウザで <http://localhost:8080> を開きます。データは名前付きボリューム`ledger-data`に保存され、コンテナを作り直しても残ります。
 認証が無いので、待ち受けは`127.0.0.1`だけにしています。同じネットワークの他の端末からは開けません。
 
-### 初回のツールチェーンのビルドには時間がかかる
+初回は、Rattleのコンパイラのイメージ(ダウンロードは約3.8GB、展開すると約11GB)をGHCRから取得してから、アプリをビルドします。
+アプリのコードを変えたときのビルドは、数分で終わります。
 
-Rattleには配布バイナリが無いため、コンパイラをソースからビルドします(`toolchain/Dockerfile`)。
+### Rattleのコンパイラのイメージ
+
+Rattleには配布バイナリが無いため、コンパイラをソースからビルドし(`toolchain/Dockerfile`)、[`ghcr.io/tsk-brc/rattle-toolchain`](https://github.com/tsk-brc/rattle-ledger/pkgs/container/rattle-toolchain)に置いています。
+証明を検査済みの標準ライブラリも入っているので、アプリのビルドでは標準ライブラリの検査をやり直しません。
 
 - **x86-64のLinuxでしか動きません。** Apple Siliconでは、Docker DesktopがRosetta経由でamd64として動かします。
-- **公式の目安は、12コア・メモリ32GiBで4〜6時間です。** Apple Silicon(8コア、Docker Desktopにメモリ16GiB・スワップ4GiB)では、約9時間半かかりました。
-- 途中で17GBのメモリを使う段階があるため、Docker Desktopのメモリとスワップの合計を18GiB以上にしてください。足りないときは、その段階の手前でエラーにして止めます。
-- ステージごとにキャッシュされるので、途中で止めても、次は終わったステージの続きから始まります。ビルドが終わるまでは、キャッシュを消す`docker builder prune`や`docker system prune`を使わないでください。
-- アプリのビルドは、できあがった`rattle-toolchain`イメージを使います。ツールチェーンができたあとはビルドキャッシュを消してもかまいませんが、このイメージは消さないでください。
-- アプリのコードを変えたときのビルドは、数分で終わります。
+- タグはRattleのコミットです。
+
+#### Rattleを更新するとき
+
+コンパイラを手元でビルドして、GHCRにpushします。
+
+1. `toolchain/Dockerfile`の`RATTLE_COMMIT`と、`compose.yaml`にある2か所のタグを、新しいコミットにそろえます。
+   Rattleのコミットを変えずに`toolchain/Dockerfile`だけを変えたときも、タグは変えます(例: 末尾に`-2`を付ける)。同じタグを上書きすると、取得済みの環境と中身が食い違います。
+2. `docker compose build toolchain`でビルドします。
+   - **公式の目安は、12コア・メモリ32GiBで4〜6時間です。** Apple Silicon(8コア、Docker Desktopにメモリ16GiB・スワップ4GiB)では、約9時間半かかりました。
+   - 途中で17GBのメモリを使う段階があるため、Docker Desktopのメモリとスワップの合計を18GiB以上にしてください。足りないときは、その段階の手前でエラーにして止めます。
+   - ステージごとにキャッシュされるので、途中で止めても、次は終わったステージの続きから始まります。ビルドが終わるまでは、キャッシュを消す`docker builder prune`や`docker system prune`を使わないでください。
+3. `write:packages`の権限でGHCRにログインし、`docker compose push toolchain`でpushします。
 
 ## 構成
 
@@ -43,7 +54,7 @@ crates/
   store/    イベントログへの追記と、起動時の読み直し
   server/   上の4つをつなぐ本体(起動、API、初期の科目)
 web/        画面(index.html, style.css, app.js)
-toolchain/  Rattleのコンパイラをソースからビルドするイメージ
+toolchain/  Rattleのコンパイラをソースからビルドするイメージ(GHCRに置いたものを使う)
 ```
 
 依存の向きは`server → store → ledger`、`server → http`、`store / server → json`の一方向です。

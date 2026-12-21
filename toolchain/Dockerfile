@@ -84,3 +84,11 @@ COPY --from=stage4 /opt/rattle/rattle/build/stage4/rattle /opt/rattle/rattle/bui
 # アプリは同じワークスペースの中でビルドするので、この結果がそのまま再利用される。
 # bazel shutdownは付けない。このコンテナの中ではサーバーを止めきれずにエラーで終わる。RUNが終われば、サーバーも一緒に止まる。
 RUN bazel build //library/std
+
+# GHCRは、sourceのラベルでパッケージをこのリポジトリに紐付ける。
+# ラベルはRUNより後に置く。前に置くと、ラベルを変えただけで標準ライブラリのビルドと検査がやり直しになる。
+# versionはベースのubuntuの値を引き継いでしまうので、Rattleのコミットで上書きする。
+ARG RATTLE_COMMIT
+LABEL org.opencontainers.image.source="https://github.com/tsk-brc/rattle-ledger" \
+      org.opencontainers.image.description="rattle-ledgerのビルドに使う、Rattleのコンパイラと証明を検査済みの標準ライブラリ" \
+      org.opencontainers.image.version="${RATTLE_COMMIT}"
