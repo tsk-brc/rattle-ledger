@@ -11,7 +11,7 @@ RUN bazel build //rattle_ledger/crates/server \
     && bazel test //rattle_ledger/crates/... \
     && install -D bazel-bin/rattle_ledger/crates/server/server /out/server
 
-FROM --platform=linux/amd64 busybox:1.37
+FROM --platform=linux/amd64 busybox:1.38
 COPY --from=build /out/server /app/server
 COPY web /app/web
 # 名前付きボリュームは初回にこのフォルダの所有者を引き継ぐので、root以外でも書き込める。
